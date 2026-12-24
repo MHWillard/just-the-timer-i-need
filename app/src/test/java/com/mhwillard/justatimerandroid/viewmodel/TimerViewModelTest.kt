@@ -1,0 +1,84 @@
+package com.mhwillard.justatimerandroid.viewmodel
+
+import com.mhwillard.justatimerandroid.model.TimerStatus
+import com.mhwillard.justatimerandroid.timer.CountdownTimer
+import com.mhwillard.justatimerandroid.timer.TimerTicker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TimerViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `start counts down and marks timer finished`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(3, CountdownTimer(ticker, 100))
+
+        assertEquals(3L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+
+        viewModel.start()
+        runCurrent()
+        advanceTimeBy(3_000)
+        runCurrent()
+
+        assertEquals(0L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+
+        viewModel.start()
+        runCurrent()
+
+        assertEquals(3L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Running, viewModel.state.value.status)
+    }
+
+    @Test
+    fun `repeated start does not create another countdown`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(2, CountdownTimer(ticker, 100))
+
+        viewModel.start()
+        viewModel.start()
+        advanceTimeBy(2_000)
+        runCurrent()
+
+        assertEquals(20, ticker.waitCalls)
+        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+    }
+}
+
+private class ViewModelTimerTicker : TimerTicker {
+    private var now = 0L
+    var waitCalls = 0
+        private set
+
+    override fun nowMilliseconds(): Long = now
+
+    override suspend fun waitMilliseconds(milliseconds: Long) {
+        waitCalls += 1
+        delay(milliseconds)
+        now += milliseconds
+    }
+}
