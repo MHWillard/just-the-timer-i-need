@@ -34,3 +34,31 @@ fun PlayButton(
         enabled = enabled,
     )
 }
+
+@Composable
+fun StopButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    TimerButton(
+        label = "Stop",
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+@Composable
+fun PauseButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    TimerButton(
+        label = "Pause",
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}

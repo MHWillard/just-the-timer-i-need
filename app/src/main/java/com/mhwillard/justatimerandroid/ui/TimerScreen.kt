@@ -3,6 +3,7 @@ package com.mhwillard.justatimerandroid.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mhwillard.justatimerandroid.model.TimerState
 import com.mhwillard.justatimerandroid.model.TimerStatus
+import com.mhwillard.justatimerandroid.ui.components.PauseButton
 import com.mhwillard.justatimerandroid.ui.components.PlayButton
+import com.mhwillard.justatimerandroid.ui.components.StopButton
 import com.mhwillard.justatimerandroid.ui.components.TimerDisplay
 import com.mhwillard.justatimerandroid.viewmodel.TimerViewModel
 
@@ -27,6 +30,8 @@ fun TimerScreen(
     TimerScreen(
         state = state,
         onPlay = viewModel::start,
+        onPause = viewModel::pause,
+        onStop = viewModel::stop,
     )
 }
 
@@ -34,6 +39,8 @@ fun TimerScreen(
 fun TimerScreen(
     state: TimerState,
     onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onStop: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -44,10 +51,19 @@ fun TimerScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         TimerDisplay(state.remainingSeconds)
-        PlayButton(
-            onClick = onPlay,
-            enabled = state.status != TimerStatus.Running,
+        Row(
             modifier = Modifier.padding(top = 24.dp),
-        )
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (state.status == TimerStatus.Running) {
+                PauseButton(onClick = onPause)
+            } else {
+                PlayButton(onClick = onPlay)
+            }
+            StopButton(
+                onClick = onStop,
+                enabled = state.status != TimerStatus.Idle,
+            )
+        }
     }
 }
