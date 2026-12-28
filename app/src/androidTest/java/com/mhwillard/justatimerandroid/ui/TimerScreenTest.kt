@@ -1,8 +1,10 @@
 package com.mhwillard.justatimerandroid.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,8 +31,11 @@ class TimerScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("00:00:01").fetchSemanticsNode()
+        composeRule.onNodeWithText("Stop").assertIsNotEnabled()
         composeRule.onNodeWithText("Play").assertIsEnabled().performClick()
-        composeRule.onNodeWithText("Play").assertIsNotEnabled()
+        composeRule.onAllNodes(hasText("Play")).assertCountEquals(0)
+        composeRule.onNodeWithText("Pause").assertIsEnabled()
+        composeRule.onNodeWithText("Stop").assertIsEnabled()
 
         composeRule.waitUntil(timeoutMillis = 2_500) {
             composeRule.onAllNodes(
@@ -39,5 +44,62 @@ class TimerScreenTest {
         }
         composeRule.onNodeWithContentDescription("00:00:00").fetchSemanticsNode()
         composeRule.onNodeWithText("Play").assertIsEnabled()
+        composeRule.onAllNodes(hasText("Pause")).assertCountEquals(0)
+        composeRule.onNodeWithText("Stop").assertIsEnabled()
+    }
+
+    @Test
+    fun stopRestoresOriginalDurationAndStopsCountdown() {
+        val viewModel = TimerViewModel(initialSeconds = 2)
+        composeRule.setContent {
+            TimerTheme {
+                TimerScreen(viewModel)
+            }
+        }
+
+        composeRule.onNodeWithText("Stop").assertIsNotEnabled()
+        composeRule.onNodeWithText("Play").performClick()
+        composeRule.onAllNodes(hasText("Play")).assertCountEquals(0)
+        composeRule.onNodeWithText("Pause").assertIsEnabled()
+        composeRule.onNodeWithText("Stop").assertIsEnabled()
+
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            composeRule.onAllNodes(
+                hasContentDescription("00:00:01"),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Stop").performClick()
+
+        composeRule.onNodeWithContentDescription("00:00:02").fetchSemanticsNode()
+        composeRule.onNodeWithText("Play").assertIsEnabled()
+        composeRule.onNodeWithText("Stop").assertIsNotEnabled()
+    }
+
+    @Test
+    fun pauseAndResumePreserveCountdown() {
+        val viewModel = TimerViewModel(initialSeconds = 2)
+        composeRule.setContent {
+            TimerTheme {
+                TimerScreen(viewModel)
+            }
+        }
+
+        composeRule.onNodeWithText("Play").performClick()
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            composeRule.onAllNodes(
+                hasContentDescription("00:00:01"),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithText("Pause").performClick()
+
+        composeRule.onNodeWithContentDescription("00:00:01").fetchSemanticsNode()
+        composeRule.onAllNodes(hasText("Pause")).assertCountEquals(0)
+        composeRule.onNodeWithText("Play").assertIsEnabled()
+        composeRule.onNodeWithText("Stop").assertIsEnabled()
+
+        composeRule.onNodeWithText("Play").performClick()
+        composeRule.onAllNodes(hasText("Play")).assertCountEquals(0)
+        composeRule.onNodeWithText("Pause").assertIsEnabled()
     }
 }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class TimerViewModel(
-    initialSeconds: Long = 5,
+    initialSeconds: Long = 30,
     private val countdownTimer: CountdownTimer = CountdownTimer(),
 ) : ViewModel() {
     private val startingSeconds = initialSeconds.coerceAtLeast(0)
@@ -21,11 +21,33 @@ class TimerViewModel(
 
     private var countdownJob: Job? = null
 
+    fun stop() {
+        if (_state.value.status == TimerStatus.Idle) return
+
+        countdownJob?.cancel()
+        countdownJob = null
+        _state.value = TimerState.idle(startingSeconds)
+    }
+
+    fun pause() {
+        if (_state.value.status != TimerStatus.Running) return
+
+        countdownJob?.cancel()
+        countdownJob = null
+        _state.value = TimerState.paused(_state.value.remainingSeconds)
+    }
+
     fun start() {
         if (_state.value.status == TimerStatus.Running || countdownJob?.isActive == true) return
 
+        val secondsToRun = if (_state.value.status == TimerStatus.Paused) {
+            _state.value.remainingSeconds
+        } else {
+            startingSeconds
+        }
+
         countdownJob = viewModelScope.launch {
-            countdownTimer.countdown(startingSeconds).collect { nextState ->
+            countdownTimer.countdown(secondsToRun).collect { nextState ->
                 _state.value = nextState
             }
         }

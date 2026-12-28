@@ -55,6 +55,74 @@ class TimerViewModelTest {
     }
 
     @Test
+    fun `pause preserves remaining duration and start resumes countdown`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(3, CountdownTimer(ticker, 100))
+
+        viewModel.start()
+        runCurrent()
+        advanceTimeBy(1_100)
+        runCurrent()
+        assertEquals(2L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Running, viewModel.state.value.status)
+
+        viewModel.pause()
+
+        assertEquals(2L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Paused, viewModel.state.value.status)
+
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(2L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Paused, viewModel.state.value.status)
+
+        viewModel.start()
+        runCurrent()
+        assertEquals(2L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Running, viewModel.state.value.status)
+
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(0L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+    }
+
+    @Test
+    fun `stop resets a paused timer`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(3, CountdownTimer(ticker, 100))
+
+        viewModel.start()
+        runCurrent()
+        advanceTimeBy(1_100)
+        runCurrent()
+        viewModel.pause()
+        viewModel.stop()
+
+        assertEquals(3L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+    }
+
+    @Test
+    fun `stop ignores idle state and resets finished timer`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(1, CountdownTimer(ticker, 100))
+
+        viewModel.stop()
+        assertEquals(1L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+
+        viewModel.start()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+
+        viewModel.stop()
+        assertEquals(1L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+    }
+
+    @Test
     fun `repeated start does not create another countdown`() = runTest(dispatcher) {
         val ticker = ViewModelTimerTicker()
         val viewModel = TimerViewModel(2, CountdownTimer(ticker, 100))
