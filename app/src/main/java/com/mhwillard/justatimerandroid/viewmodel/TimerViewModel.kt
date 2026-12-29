@@ -15,6 +15,7 @@ class TimerViewModel(
     initialSeconds: Long = 0,
     private val countdownTimer: CountdownTimer = CountdownTimer(),
     private val onDurationChanged: (Long) -> Unit = {},
+    private val onTimerFinished: () -> Unit = {},
 ) : ViewModel() {
     private val safeInitialSeconds = initialSeconds.coerceAtLeast(0)
     private val _configuredSeconds = MutableStateFlow(safeInitialSeconds)
@@ -60,7 +61,12 @@ class TimerViewModel(
 
         countdownJob = viewModelScope.launch {
             countdownTimer.countdown(secondsToRun).collect { nextState ->
-                _state.value = nextState
+                if (nextState.status == TimerStatus.Finished) {
+                    _state.value = TimerState.idle(_configuredSeconds.value)
+                    onTimerFinished()
+                } else {
+                    _state.value = nextState
+                }
             }
         }
     }
