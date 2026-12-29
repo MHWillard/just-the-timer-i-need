@@ -5,6 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.mhwillard.justatimerandroid.ui.TimerScreen
 import com.mhwillard.justatimerandroid.ui.theme.TimerTheme
 import com.mhwillard.justatimerandroid.viewmodel.TimerViewModel
@@ -19,8 +27,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            TimerTheme {
-                TimerScreen(timerViewModel)
+            val systemDarkTheme = isSystemInDarkTheme()
+            var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
+            val view = LocalView.current
+
+            SideEffect {
+                if (!view.isInEditMode) {
+                    val insetsController = WindowCompat.getInsetsController(window, view)
+                    insetsController.isAppearanceLightStatusBars = !darkTheme
+                    insetsController.isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+
+            TimerTheme(darkTheme = darkTheme) {
+                TimerScreen(
+                    viewModel = timerViewModel,
+                    darkTheme = darkTheme,
+                    onThemeToggle = { darkTheme = !darkTheme },
+                )
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,17 +27,22 @@ import com.mhwillard.justatimerandroid.ui.components.PauseButton
 import com.mhwillard.justatimerandroid.ui.components.PlayButton
 import com.mhwillard.justatimerandroid.ui.components.StopButton
 import com.mhwillard.justatimerandroid.ui.components.TimerDisplay
+import com.mhwillard.justatimerandroid.ui.components.ThemeToggleButton
 import com.mhwillard.justatimerandroid.viewmodel.TimerViewModel
 
 @Composable
 fun TimerScreen(
     viewModel: TimerViewModel = viewModel(),
+    darkTheme: Boolean = false,
+    onThemeToggle: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
     val configuredSeconds by viewModel.configuredSeconds.collectAsState()
     TimerScreen(
         state = state,
         configuredSeconds = configuredSeconds,
+        darkTheme = darkTheme,
+        onThemeToggle = onThemeToggle,
         onPlay = viewModel::start,
         onPause = viewModel::pause,
         onStop = viewModel::stop,
@@ -48,6 +54,8 @@ fun TimerScreen(
 fun TimerScreen(
     state: TimerState,
     configuredSeconds: Long = state.remainingSeconds,
+    darkTheme: Boolean = false,
+    onThemeToggle: () -> Unit = {},
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
@@ -55,34 +63,49 @@ fun TimerScreen(
 ) {
     var showDurationPicker by remember { mutableStateOf(false) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        Box {
-            TimerDisplay(
-                remainingSeconds = state.remainingSeconds,
-                modifier = Modifier.clickable { showDurationPicker = true },
-            )
-        }
-        Row(
-            modifier = Modifier.padding(top = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            if (state.status == TimerStatus.Running) {
-                PauseButton(onClick = onPause)
-            } else {
-                PlayButton(onClick = onPlay)
+            Box {
+                TimerDisplay(
+                    remainingSeconds = state.remainingSeconds,
+                    modifier = Modifier.clickable { showDurationPicker = true },
+                )
             }
-            StopButton(
-                onClick = onStop,
-                enabled = state.status != TimerStatus.Idle,
-            )
+            Row(
+                modifier = Modifier.padding(top = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (state.status == TimerStatus.Running) {
+                    PauseButton(onClick = onPause)
+                } else {
+                    PlayButton(onClick = onPlay)
+                }
+                StopButton(
+                    onClick = onStop,
+                    enabled = state.status != TimerStatus.Idle,
+                )
+            }
         }
+
+        ThemeToggleButton(
+            darkTheme = darkTheme,
+            onClick = onThemeToggle,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .systemBarsPadding()
+                .padding(16.dp),
+        )
     }
 
     if (showDurationPicker) {
