@@ -32,9 +32,14 @@ class TimerViewModelTest {
     }
 
     @Test
-    fun `start counts down and marks timer finished`() = runTest(dispatcher) {
+    fun `start counts down resets timer and notifies completion`() = runTest(dispatcher) {
         val ticker = ViewModelTimerTicker()
-        val viewModel = TimerViewModel(3, CountdownTimer(ticker, 100))
+        var completionCount = 0
+        val viewModel = TimerViewModel(
+            initialSeconds = 3,
+            countdownTimer = CountdownTimer(ticker, 100),
+            onTimerFinished = { completionCount += 1 },
+        )
 
         assertEquals(3L, viewModel.state.value.remainingSeconds)
         assertEquals(TimerStatus.Idle, viewModel.state.value.status)
@@ -44,14 +49,16 @@ class TimerViewModelTest {
         advanceTimeBy(3_000)
         runCurrent()
 
-        assertEquals(0L, viewModel.state.value.remainingSeconds)
-        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+        assertEquals(3L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+        assertEquals(1, completionCount)
 
         viewModel.start()
         runCurrent()
 
         assertEquals(3L, viewModel.state.value.remainingSeconds)
         assertEquals(TimerStatus.Running, viewModel.state.value.status)
+        assertEquals(1, completionCount)
     }
 
     @Test
@@ -83,8 +90,8 @@ class TimerViewModelTest {
 
         advanceTimeBy(2_000)
         runCurrent()
-        assertEquals(0L, viewModel.state.value.remainingSeconds)
-        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+        assertEquals(3L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
     }
 
     @Test
@@ -104,7 +111,7 @@ class TimerViewModelTest {
     }
 
     @Test
-    fun `stop ignores idle state and resets finished timer`() = runTest(dispatcher) {
+    fun `stop leaves automatically reset completed timer unchanged`() = runTest(dispatcher) {
         val ticker = ViewModelTimerTicker()
         val viewModel = TimerViewModel(1, CountdownTimer(ticker, 100))
 
@@ -115,7 +122,8 @@ class TimerViewModelTest {
         viewModel.start()
         advanceTimeBy(1_000)
         runCurrent()
-        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+        assertEquals(1L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
 
         viewModel.stop()
         assertEquals(1L, viewModel.state.value.remainingSeconds)
@@ -133,7 +141,8 @@ class TimerViewModelTest {
         runCurrent()
 
         assertEquals(20, ticker.waitCalls)
-        assertEquals(TimerStatus.Finished, viewModel.state.value.status)
+        assertEquals(2L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
     }
 
     @Test
