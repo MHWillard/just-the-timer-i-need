@@ -1,5 +1,8 @@
 package com.mhwillard.justatimerandroid.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mhwillard.justatimerandroid.model.TimerState
 import com.mhwillard.justatimerandroid.ui.theme.TimerTheme
 import com.mhwillard.justatimerandroid.viewmodel.TimerViewModel
 import org.junit.Rule
@@ -118,5 +122,31 @@ class TimerScreenTest {
         composeRule.onNodeWithContentDescription("Hours selector").fetchSemanticsNode()
         composeRule.onNodeWithContentDescription("Minutes selector").fetchSemanticsNode()
         composeRule.onNodeWithContentDescription("Seconds selector").fetchSemanticsNode()
+    }
+
+    @Test
+    fun themeToggleSwitchesSunAndMoonIcons() {
+        var darkTheme by mutableStateOf(false)
+        composeRule.setContent {
+            TimerTheme(darkTheme = darkTheme) {
+                TimerScreen(
+                    state = TimerState.idle(60),
+                    darkTheme = darkTheme,
+                    onThemeToggle = { darkTheme = !darkTheme },
+                    onPlay = {},
+                    onPause = {},
+                    onStop = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Light mode. Switch to dark mode")
+            .performClick()
+
+        composeRule.onNodeWithContentDescription("Dark mode. Switch to light mode")
+            .fetchSemanticsNode()
+        composeRule.onAllNodes(
+            hasContentDescription("Light mode. Switch to dark mode"),
+        ).assertCountEquals(0)
     }
 }
