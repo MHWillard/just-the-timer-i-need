@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,5 +102,21 @@ class TimerScreenTest {
         composeRule.onNodeWithText("Play").performClick()
         composeRule.onAllNodes(hasText("Play")).assertCountEquals(0)
         composeRule.onNodeWithText("Pause").assertIsEnabled()
+    }
+
+    @Test
+    fun tappingTimerOpensDurationPicker() {
+        composeRule.setContent {
+            TimerTheme {
+                TimerScreen(TimerViewModel(initialSeconds = 0))
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("00:00:00").performClick()
+
+        composeRule.onNodeWithTag("duration_picker_dialog").fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("Hours selector").fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("Minutes selector").fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("Seconds selector").fetchSemanticsNode()
     }
 }

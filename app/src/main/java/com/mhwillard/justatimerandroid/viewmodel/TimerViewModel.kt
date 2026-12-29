@@ -12,21 +12,33 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class TimerViewModel(
-    initialSeconds: Long = 30,
+    initialSeconds: Long = 0,
     private val countdownTimer: CountdownTimer = CountdownTimer(),
+    private val onDurationChanged: (Long) -> Unit = {},
 ) : ViewModel() {
-    private val startingSeconds = initialSeconds.coerceAtLeast(0)
-    private val _state = MutableStateFlow(TimerState.idle(startingSeconds))
+    private val safeInitialSeconds = initialSeconds.coerceAtLeast(0)
+    private val _configuredSeconds = MutableStateFlow(safeInitialSeconds)
+    val configuredSeconds: StateFlow<Long> = _configuredSeconds.asStateFlow()
+    private val _state = MutableStateFlow(TimerState.idle(safeInitialSeconds))
     val state: StateFlow<TimerState> = _state.asStateFlow()
 
     private var countdownJob: Job? = null
+
+    fun setDuration(seconds: Long) {
+        countdownJob?.cancel()
+        countdownJob = null
+        val configuredDuration = seconds.coerceAtLeast(0)
+        _configuredSeconds.value = configuredDuration
+        _state.value = TimerState.idle(configuredDuration)
+        onDurationChanged(configuredDuration)
+    }
 
     fun stop() {
         if (_state.value.status == TimerStatus.Idle) return
 
         countdownJob?.cancel()
         countdownJob = null
-        _state.value = TimerState.idle(startingSeconds)
+        _state.value = TimerState.idle(_configuredSeconds.value)
     }
 
     fun pause() {
@@ -43,7 +55,7 @@ class TimerViewModel(
         val secondsToRun = if (_state.value.status == TimerStatus.Paused) {
             _state.value.remainingSeconds
         } else {
-            startingSeconds
+            _configuredSeconds.value
         }
 
         countdownJob = viewModelScope.launch {
