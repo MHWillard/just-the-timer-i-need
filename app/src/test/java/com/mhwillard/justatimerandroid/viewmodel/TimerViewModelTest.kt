@@ -135,6 +135,48 @@ class TimerViewModelTest {
         assertEquals(20, ticker.waitCalls)
         assertEquals(TimerStatus.Finished, viewModel.state.value.status)
     }
+
+    @Test
+    fun `set duration persists selection and resets timer`() = runTest(dispatcher) {
+        var persistedSeconds = -1L
+        val viewModel = TimerViewModel(
+            initialSeconds = 3,
+            onDurationChanged = { persistedSeconds = it },
+        )
+
+        viewModel.setDuration(125)
+
+        assertEquals(125L, viewModel.configuredSeconds.value)
+        assertEquals(125L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+        assertEquals(125L, persistedSeconds)
+    }
+
+    @Test
+    fun `stop restores the newly configured duration`() = runTest(dispatcher) {
+        val ticker = ViewModelTimerTicker()
+        val viewModel = TimerViewModel(3, CountdownTimer(ticker, 100))
+        viewModel.setDuration(7)
+        viewModel.start()
+        runCurrent()
+        advanceTimeBy(1_100)
+        runCurrent()
+
+        viewModel.stop()
+
+        assertEquals(7L, viewModel.configuredSeconds.value)
+        assertEquals(7L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+    }
+
+    @Test
+    fun `default timer duration is zero`() = runTest(dispatcher) {
+        val viewModel = TimerViewModel()
+
+        assertEquals(0L, viewModel.configuredSeconds.value)
+        assertEquals(0L, viewModel.state.value.remainingSeconds)
+        assertEquals(TimerStatus.Idle, viewModel.state.value.status)
+    }
 }
 
 private class ViewModelTimerTicker : TimerTicker {
